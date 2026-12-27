@@ -2,7 +2,7 @@
 
 import { motion, useScroll, useTransform } from "framer-motion";
 import Image from "next/image";
-import { ExternalLink, Github, LucideIcon } from "lucide-react";
+import { ExternalLink, FileText, Github, LucideIcon } from "lucide-react";
 import { useInteraction } from "@/contexts/InteractionContext";
 import { useEffect, useRef } from "react";
 import { Spotlight } from "@/components/ui/Spotlight";
@@ -19,6 +19,7 @@ interface CaseStudy {
   thesis: string;
   constraints: string[];
   outcome: string;
+  showOutcome?: boolean;
   metric?: string;
   imageSrc?: string;
   images?: string[];
@@ -33,6 +34,25 @@ interface CaseStudy {
 }
 
 const caseStudies: CaseStudy[] = [
+  {
+    id: "civilaition",
+    anchorId: "civilaition",
+    title: "civilAItion",
+    thesis:
+      "An AI society simulator that links each resident's decisions to the world they build, with deterministic replay and controlled agent evaluation.",
+    constraints: ["TypeScript", "Multi-agent Systems", "Agent Evaluation"],
+    outcome:
+      "Scripted controls rejected the cooperation and governance measures; neither counts toward the exploratory ranking. Explore recorded centuries without model calls.",
+    showOutcome: true,
+    metric: "217 BENCHMARK RUNS · 15 MATCHED WORLDS · DETERMINISTIC REPLAY",
+    imageSrc: "/civilaition.jpg",
+    imageAlt: "A recorded civilAItion settlement with low-poly buildings, terrain, and streets",
+    links: {
+      demo: "https://civilaition.vercel.app",
+      github: "https://github.com/guptaneev/civilAItion",
+      findings: "https://github.com/guptaneev/civilAItion/blob/main/docs/bench-v1-findings.md",
+    },
+  },
   {
     id: "clue-benchmark",
     anchorId: "clue-benchmark",
@@ -78,24 +98,36 @@ export function CaseStudiesSection() {
     if (!section) return;
 
     const cards = Array.from(section.querySelectorAll<HTMLElement>("[data-project-id]"));
-    const intersections = new Map<Element, IntersectionObserverEntry>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => intersections.set(entry.target, entry));
-
-        const visible = Array.from(intersections.values())
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-
-        if (visible) {
-          setActiveProject(visible.target.getAttribute("data-project-id"));
-        }
-      },
-      { rootMargin: "-20% 0px -20% 0px", threshold: [0, 0.25, 0.5, 0.75, 1] },
-    );
-
-    cards.forEach((card) => observer.observe(card));
-    return () => observer.disconnect();
+    // When zoomed out, more than one card can be fully visible. Follow the
+    // card nearest the upper part of the viewport rather than comparing
+    // intersection percentages (which can tie for several cards).
+    let frame = 0;
+    const updateActiveProject = () => {
+      const anchor = window.innerHeight * 0.35;
+      const visible = cards
+        .map((card) => ({ card, rect: card.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.bottom > 0 && rect.top < window.innerHeight)
+        .map(({ card, rect }) => ({
+          card,
+          distance: Math.max(rect.top - anchor, anchor - rect.bottom, 0),
+        }))
+        .sort((a, b) => a.distance - b.distance)[0];
+      if (visible) {
+        setActiveProject(visible.card.getAttribute("data-project-id"));
+      }
+    };
+    const scheduleUpdate = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(updateActiveProject);
+    };
+    scheduleUpdate();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
   }, [setActiveProject]);
   
   // Tagline follows the card currently entering the viewport as the user scrolls.
@@ -107,16 +139,18 @@ export function CaseStudiesSection() {
     <section ref={sectionRef} className="relative py-32 px-4 sm:px-6 lg:px-8">
       {/* Sticky Header - Responsive sizing */}
       <div className="project-title-scroll-follow z-40 -mx-4 sm:-mx-6 lg:-mx-8 mb-8 sm:mb-16 lg:mb-24 bg-background px-4 py-4 sm:px-6 lg:px-8 pointer-events-none">
-        <motion.h2
-          key={sectionTitle} // Trigger animation on change
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -20, opacity: 0 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-          className="font-sans font-black text-3xl sm:text-5xl lg:text-7xl tracking-tighter text-white mix-blend-difference bg-[#FF5722]/80 px-4 sm:px-6 py-2 sm:py-3 inline-block"
-        >
-          {sectionTitle}
-        </motion.h2>
+        <div className="mx-auto max-w-[86rem]">
+          <motion.h2
+            key={sectionTitle}
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -20, opacity: 0 }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
+            className="font-sans font-black text-3xl sm:text-5xl lg:text-7xl tracking-tighter text-white mix-blend-difference bg-[#FF5722]/80 px-4 sm:px-6 py-2 sm:py-3 inline-block"
+          >
+            {sectionTitle}
+          </motion.h2>
+        </div>
       </div>
 
       <div className="max-w-6xl mx-auto space-y-24 sm:space-y-32 lg:space-y-48">
@@ -220,13 +254,19 @@ function CaseStudyCard({
           </div>
         )}
 
+        {study.showOutcome && (
+          <p className="font-serif text-base leading-relaxed text-foreground/70">
+            {study.outcome}
+          </p>
+        )}
+
         <div className="flex gap-4 pt-4">
           {study.links && Object.entries(study.links).map(([key, value]) => {
             if (!value) return null;
             
             const url = typeof value === 'string' ? value : value.url;
             const IconComponent = typeof value === 'string' 
-              ? (key === 'github' ? Github : ExternalLink)
+              ? (key === 'github' ? Github : key === 'findings' ? FileText : ExternalLink)
               : (value.icon || ExternalLink);
             
             return (
@@ -234,7 +274,9 @@ function CaseStudyCard({
                 key={key}
                 href={url} 
                 target="_blank" 
-                rel="noopener noreferrer" 
+                rel="noopener noreferrer"
+                aria-label={`${study.title}: ${key === "github" ? "GitHub repository" : key === "demo" ? "live demo" : key}`}
+                title={`${study.title}: ${key === "github" ? "GitHub repository" : key === "demo" ? "live demo" : key}`}
                 className="text-foreground hover:text-primary transition-colors"
               >
                 <IconComponent className="w-6 h-6" />

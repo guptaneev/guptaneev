@@ -4,7 +4,7 @@ import Image from "next/image";
 
 export function AboutSection() {
   return (
-    <section className="min-h-[72vh] bg-[#E8E8E8] text-[#0A0A0A] py-14 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-visible">
+    <section className="min-h-[72vh] xl:min-h-[min(72vh,40.5rem)] bg-[#E8E8E8] text-[#0A0A0A] py-14 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-visible">
       <div className="max-w-7xl mx-auto h-full flex flex-col justify-start">
         
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start lg:items-center relative">

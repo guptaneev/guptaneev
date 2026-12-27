@@ -31,6 +31,10 @@ export function InteractionProvider({ children }: { children: ReactNode }) {
       bg: "hsl(0, 0%, 95%)",
       tagline: "Training decisions, backed by sources",
     },
+    civilaition: {
+      bg: "hsl(0, 0%, 95%)",
+      tagline: "Societies shaped by AI",
+    },
     pinpoint: {
       bg: "rgba(255, 87, 34, 0.05)", // Warm orange tint
       tagline: "Concert safety at scale",
